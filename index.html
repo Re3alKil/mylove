@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Секретное сообщение</title>
+<meta name="claude:search" content="Страница-признание в стиле терминала: печатается приветствие, по нажатию на кнопку из фраз «я тебя люблю» на разных языках складывается красное сердце. Романтичный интерактивный сюрприз на чёрном фоне.">
+<style>
+:root{color-scheme:dark;--bg:#000;--red:#e0143c;--ink:#f2f2f2;--ok:#3ddc84;--dim:#777}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#intro{box-sizing:border-box;height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:480px;margin:auto}
+#intro p{margin:0 0 6px;min-height:1.6em}
+#l1{color:var(--red)} #l2 b{color:var(--ok)} #l3{font-style:italic;margin-top:18px!important}
+button{margin-top:20px;align-self:flex-start;background:var(--red);color:var(--ink);border:0;padding:14px 22px;font:bold 14px ui-monospace,Menlo,monospace;letter-spacing:2px;cursor:pointer;animation:p 1.4s infinite}
+small{color:var(--dim);margin-top:14px}
+.hide{visibility:hidden}
+@keyframes p{50%{box-shadow:0 0 24px var(--red)}}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:none}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div id="intro">
+  <p id="l1"></p><p id="l2"></p><p id="l3"></p>
+  <button class="hide" id="btn">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+  <small class="hide" id="hint">(или просто нажми в любом месте)</small>
+</div>
+<canvas id="c"></canvas>
+<script>
+window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
+const $=id=>document.getElementById(id);
+let ready=false,started=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function type(el,t){for(const ch of t){el.textContent+=ch;await wait(35)}}
+(async()=>{
+  await type($('l1'),'[system] Initializing heart.PROTOCOL_v2.0...');
+  $('l2').innerHTML='[status] <b>READY</b>';
+  await wait(400);
+  await type($('l3'),'> Секретное сообщение для тебя, открой его');
+  $('btn').classList.remove('hide');$('hint').classList.remove('hide');ready=true;
+})();
+
+const words=['Я тебя люблю','I love you','Te amo','Ti amo','Je t’aime','Ich liebe dich','愛してる','사랑해','我爱你','Eu te amo','Seni seviyorum','Kocham cię','Σ’ αγαπώ','Aku cinta kamu','Anh yêu em','Jag älskar dig','Ik hou van jou','ฉันรักเธอ','मैं तुमसे प्यार करता हूँ','Я тебе кохаю'];
+const c=$('c'),x=c.getContext('2d');
+let items=[],t0=0;
+
+// точка внутри классического сердца
+const inside=(u,v)=>Math.pow(u*u+v*v-1,3)-u*u*v*v*v<=0;
+
+function build(){
+  const W=innerWidth,H=innerHeight,d=devicePixelRatio||1;
+  c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  const s=Math.min(W/2.4,H/2.6),fs=Math.max(8,s/19),lh=fs*1.45;
+  x.font=`bold ${fs}px sans-serif`;
+  items=[];let n=0;
+  for(let py=H/2-s*1.3;py<H/2+s*1.15;py+=lh){
+    const v=(H/2-py)/s+.12;
+    let px=W/2-s*1.2+Math.random()*fs;
+    while(px<W/2+s*1.2){
+      const w=words[(n*7+Math.floor(Math.random()*5))%words.length],m=x.measureText(w).width;
+      const a=(px-W/2)/s,b=(px+m-W/2)/s;
+      if(inside(a,v)&&inside((a+b)/2,v)&&inside(b,v)){items.push({w,x:px,y:py,fs});px+=m+fs*.6;n++}
+      else px+=fs*.5;
+    }
+  }
+  items.sort(()=>Math.random()-.5);
+  items.forEach((it,i)=>it.at=i/items.length*7000);
+}
+function draw(now){
+  const t=now-t0,W=innerWidth,H=innerHeight;
+  x.clearRect(0,0,W,H);
+  x.save();
+  const beat=t>7800?1+.04*Math.pow(Math.max(0,Math.sin(t/190)),6):1;
+  x.translate(W/2,H/2);x.scale(beat,beat);x.translate(-W/2,-H/2);
+  x.textBaseline='middle';
+  for(const it of items){
+    const age=t-it.at;if(age<0)continue;
+    x.globalAlpha=Math.min(1,age/300);
+    x.fillStyle=age<600?'#fff':'#e0143c';
+    x.font=`bold ${it.fs}px sans-serif`;
+    x.fillText(it.w,it.x,it.y);
+  }
+  x.restore();
+  requestAnimationFrame(draw);
+}
+function open(){
+  if(!ready||started)return;started=true;
+  $('intro').style.display='none';c.style.display='block';
+  build();t0=performance.now();requestAnimationFrame(draw);
+}
+addEventListener('click',open);
+addEventListener('resize',()=>{if(started)build()});
+</script>
+</body>
+</html>
